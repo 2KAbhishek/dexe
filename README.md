@@ -51,7 +51,11 @@ dexe, pronounced `the E X E or dexy` is a nix CLI launcher that helps you run an
 ```bash
 git clone https://github.com/2kabhishek/dexe
 cd dexe
-# Link dexe to a directory that's in PATH (~/.local/bin here)
+
+# Automated setup
+./setup.sh
+
+# Or manual symlink
 ln -sfnv "$PWD/dexe.sh" ~/.local/bin/dexe
 ```
 
