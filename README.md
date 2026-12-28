@@ -48,6 +48,14 @@ dexe, pronounced `the E X E or dexy` is a nix CLI launcher that helps you run an
 
 ### 💻 Installation
 
+#### 🍺 Homebrew (macOS arm64 & Linux)
+
+```bash
+brew install 2KAbhishek/tap/dexe
+```
+
+#### 🛠️ From Source
+
 ```bash
 git clone https://github.com/2kabhishek/dexe
 cd dexe
