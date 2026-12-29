@@ -88,7 +88,6 @@ select_executable() {
         --height=~60%
         --layout=reverse
         "--tiebreak=begin,length"
-        --highlight-line
         --history="$history_file"
         --preview="$preview_cmd"
         --preview-window='right:65%:wrap:border-rounded'
@@ -100,6 +99,7 @@ select_executable() {
             fzf_args+=("--color=hl:reverse,hl+:bold:reverse,selected-hl:reverse")
         fi
         fzf_args+=(
+            --highlight-line
             --preview-label='  Help '
             --ghost='Launch executable, alias, or function...'
             --popup='center,80%,65%'
@@ -112,11 +112,7 @@ select_executable() {
             --bind='ctrl-v:toggle-preview2'
         )
         if [[ -z "${WAIT_BEFORE_EXIT:-}" ]]; then
-            if [ -n "${PASSTHROUG_ARGS:-}" ]; then
-                fzf_args+=(--bind="ctrl-o:become({1} $PASSTHROUG_ARGS)")
-            else
-                fzf_args+=(--bind='ctrl-o:become({1})')
-            fi
+            fzf_args+=(--expect=ctrl-o)
         fi
     elif ! fzf_has_user_color; then
         fzf_args+=("--color=hl:reverse,hl+:bold:reverse")
@@ -129,7 +125,8 @@ main() {
     check_command "fzf"
     ensure_interactive_shell "$@"
 
-    case "$1" in
+    local -a PASSTHROUG_ARGS=()
+    case "${1:-}" in
     "-h" | "--help")
         display_help
         exit 0
@@ -137,19 +134,36 @@ main() {
     "--wait-before-exit")
         WAIT_BEFORE_EXIT=1
         shift
-        PASSTHROUG_ARGS="$*"
+        PASSTHROUG_ARGS=("$@")
         ;;
-    *) PASSTHROUG_ARGS="$*" ;;
+    *) PASSTHROUG_ARGS=("$@") ;;
     esac
 
-    executable=$(select_executable)
+    local selection key="" executable=""
+    selection=$(select_executable) || exit 1
+    local -a sel_lines=()
+    mapfile -t sel_lines <<<"$selection"
+    if [ "${#sel_lines[@]}" -ge 2 ]; then
+        key="${sel_lines[0]}"
+        executable="${sel_lines[1]}"
+    else
+        executable="${sel_lines[0]:-}"
+    fi
+
     if [ -n "$executable" ]; then
-        eval "$executable" "$PASSTHROUG_ARGS"
+        if [ "$key" = "ctrl-o" ]; then
+            exec "$executable" "${PASSTHROUG_ARGS[@]}"
+        elif [[ "$(type -t "$executable")" == "alias" ]]; then
+            shopt -s expand_aliases
+            eval "$executable" '"${PASSTHROUG_ARGS[@]}"'
+        else
+            "$executable" "${PASSTHROUG_ARGS[@]}"
+        fi
     else
         exit 1
     fi
 
-    if [[ -n "$WAIT_BEFORE_EXIT" ]]; then
+    if [[ -n "${WAIT_BEFORE_EXIT:-}" ]]; then
         read -r -p "Press enter to continue..."
     fi
 }
