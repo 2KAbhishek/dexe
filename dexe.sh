@@ -3,6 +3,29 @@
 # shellcheck disable=SC2294
 
 BORDER_LABEL=" dexe: the exe launcher "
+FZF_VERSION=""
+
+detect_fzf_version() {
+    [ -n "$FZF_VERSION" ] && return 0
+    FZF_VERSION="$(fzf --version 2>/dev/null | awk '{print $1}')"
+    [ -n "$FZF_VERSION" ] || FZF_VERSION="0.0.0"
+}
+
+fzf_at_least() {
+    local required="$1"
+    detect_fzf_version
+    [[ "$(printf '%s\n%s\n' "$required" "$FZF_VERSION" | sort -V | head -n1)" == "$required" ]]
+}
+
+fzf_has_user_color() {
+    if [[ "${FZF_DEFAULT_OPTS:-}" == *--color* ]]; then
+        return 0
+    fi
+    if [[ -n "${FZF_DEFAULT_OPTS_FILE:-}" && -f "$FZF_DEFAULT_OPTS_FILE" ]] && grep -q -- '--color' "$FZF_DEFAULT_OPTS_FILE" 2>/dev/null; then
+        return 0
+    fi
+    return 1
+}
 
 display_help() {
     cat <<EOF
@@ -10,11 +33,20 @@ dexe: Execute and Launch CLI Tools 🚀✨
 
 Usage: dexe [optional pass-through args]
 
-dexe --wait-before-exit -- Wait for input before exiting
-dexe -h, --help -- Display this help menu
+Options:
+  --wait-before-exit   Wait for input before exiting
+  -h, --help           Display this help menu
 
-dexe README.md -- Run selected command with README.md
-dexe --verbose -- Run selected command with --verbose flag
+Examples:
+  dexe README.md       Run selected command with README.md
+  dexe --verbose       Run selected command with --verbose flag
+
+Keybindings (in interactive mode):
+  Enter                Run selected command
+  Ctrl-v               Toggle secondary preview (fzf 0.77+)
+  Ctrl-e               Edit executable script in \$EDITOR
+  Ctrl-o               Run command via become (when not using --wait-before-exit)
+  Ctrl-p / Ctrl-n      Previous / next search history entry
 EOF
 }
 
@@ -38,13 +70,74 @@ select_executable() {
     fi
 
     IFS=: read -ra DIRS <<<"$PATH"
-    exe_list=$(find "${DIRS[@]}" -maxdepth 1 $exe_check -type f -or -type l 2>/dev/null | awk -F/ '{print $NF}')
+    exe_list=$(find "${DIRS[@]}" -maxdepth 1 $exe_check \( -type f -o -type l \) 2>/dev/null | awk -F/ '{print $NF}')
     alias_list=$(compgen -a)
     function_list=$(compgen -A function)
     all_items=$(sort -u <(echo -e "$exe_list\n$alias_list\n$function_list"))
 
-    echo "$all_items" | fzf --border-label "$BORDER_LABEL" \
-        --preview='( {1} --help || command -v {1} ) 2> /dev/null'
+    local history_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dexe"
+    local history_file="$history_dir/history"
+    mkdir -p "$history_dir" 2>/dev/null || true
+
+    local preview_cmd='( {1} --help || man -P cat {1} || command -v {1} ) 2>/dev/null | head -n 200'
+    local preview2_cmd='sh -c '\''loc=$(command -v "$1" 2>/dev/null); if [ -n "$loc" ]; then printf "\033[1;36mPath:\033[0m %s\n" "$loc"; else printf "\033[1;33mType:\033[0m shell alias or function\n"; fi; echo; if command -v tldr >/dev/null 2>&1; then tldr --color=always "$1" 2>/dev/null || whatis "$1" 2>/dev/null; else whatis "$1" 2>/dev/null; fi'\'' _ {1}'
+    local edit_bind='ctrl-e:execute(p=$(command -v {1} 2>/dev/null); [ -n "$p" ] && [ -f "$p" ] && ${EDITOR:-nvim} "$p" < /dev/tty > /dev/tty 2>&1)'
+
+    local -a fzf_args=(
+        --border-label "$BORDER_LABEL"
+        --height=~60%
+        --layout=reverse
+        --tiebreak=begin,length
+        --highlight-line
+        --history="$history_file"
+        --preview="$preview_cmd"
+        --preview-window='right:65%:wrap:border-left'
+        --preview-label='  Help '
+        --bind="$edit_bind"
+    )
+
+    if ! fzf_has_user_color; then
+        fzf_args+=(--color='hl:reverse,hl+:bold:reverse,selected-hl:reverse')
+    fi
+
+    if fzf_at_least "0.61.0"; then
+        fzf_args+=(--ghost='Launch executable, alias, or function...')
+    fi
+
+    if fzf_at_least "0.71.0"; then
+        fzf_args+=(--popup='center,80%,65%')
+    fi
+
+    if fzf_at_least "0.63.0"; then
+        fzf_args+=(
+            --bind='focus:bg-transform-preview-label:p=$(command -v {1} 2>/dev/null); if [ -n "$p" ]; then printf "  %s " "$p"; else printf "  alias/fn "; fi'
+            --footer-border=inline
+        )
+        if fzf_at_least "0.77.0"; then
+            fzf_args+=(--footer=' 󰌑 run · ^v preview2 · ^e edit · ^o become · ^p/^n history ')
+        else
+            fzf_args+=(--footer=' 󰌑 run · ^e edit · ^o become · ^p/^n history ')
+        fi
+    fi
+
+    if fzf_at_least "0.77.0"; then
+        fzf_args+=(
+            --preview2="$preview2_cmd"
+            --preview2-window='35%:wrap:border-top'
+            --preview2-label='  Location & Examples '
+            --bind='ctrl-v:toggle-preview2'
+        )
+    fi
+
+    if [[ -z "${WAIT_BEFORE_EXIT:-}" ]] && fzf_at_least "0.38.0"; then
+        if [ -n "${PASSTHROUG_ARGS:-}" ]; then
+            fzf_args+=(--bind="ctrl-o:become({1} $PASSTHROUG_ARGS)")
+        else
+            fzf_args+=(--bind='ctrl-o:become({1})')
+        fi
+    fi
+
+    echo "$all_items" | fzf "${fzf_args[@]}"
 }
 
 main() {
@@ -59,9 +152,9 @@ main() {
     "--wait-before-exit")
         WAIT_BEFORE_EXIT=1
         shift
-        PASSTHROUG_ARGS="$@"
+        PASSTHROUG_ARGS="$*"
         ;;
-    *) PASSTHROUG_ARGS="$@" ;;
+    *) PASSTHROUG_ARGS="$*" ;;
     esac
 
     executable=$(select_executable)
