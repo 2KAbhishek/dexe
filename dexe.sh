@@ -151,7 +151,7 @@ main() {
     fi
 
     if [ -n "$executable" ]; then
-        if [ "$key" = "ctrl-o" ]; then
+        if [ "$key" = "ctrl-o" ] && [[ "$(type -t "$executable")" == "file" ]]; then
             exec "$executable" "${PASSTHROUG_ARGS[@]}"
         elif [[ "$(type -t "$executable")" == "alias" ]]; then
             shopt -s expand_aliases

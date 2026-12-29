@@ -128,6 +128,10 @@ EOF
     [ "$status" -eq 0 ]
     [ "$output" = "a)b|hello world|\$(touch $marker)|" ]
     [ ! -e "$marker" ]
+
+    run env STUB_KEY="ctrl-o" STUB_CMD="my_stub_fn" bash -c 'source "$1"; ensure_interactive_shell() { :; }; my_stub_fn() { printf "fn:%s\n" "$*"; }; main "ok"' _ "$DEXE_SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$output" = "fn:ok" ]
 }
 
 @test "main exits 1 when selection is empty/cancelled" {
