@@ -79,15 +79,15 @@ select_executable() {
     local history_file="$history_dir/history"
     mkdir -p "$history_dir" 2>/dev/null || true
 
-    local preview_cmd='( {1} --help || man -P cat {1} || command -v {1} ) 2>/dev/null | head -n 200'
-    local preview2_cmd='sh -c '\''loc=$(command -v "$1" 2>/dev/null); if [ -n "$loc" ]; then printf "\033[1;36mPath:\033[0m %s\n" "$loc"; else printf "\033[1;33mType:\033[0m shell alias or function\n"; fi; echo; if command -v tldr >/dev/null 2>&1; then tldr --color=always "$1" 2>/dev/null || whatis "$1" 2>/dev/null; else whatis "$1" 2>/dev/null; fi'\'' _ {1}'
+    local preview_cmd='sh -c '\''run_cmd() { if command -v timeout >/dev/null 2>&1; then timeout 1 "$@"; else "$@"; fi; }; ( run_cmd "$1" --help || run_cmd man -P cat "$1" || command -v "$1" ) 2>/dev/null | head -n 200'\'' _ {1}'
+    local preview2_cmd='sh -c '\''loc=$(command -v "$1" 2>/dev/null); if [ -n "$loc" ]; then printf "\033[1;36mPath:\033[0m %s\n" "$loc"; else printf "\033[1;33mType:\033[0m shell alias or function\n"; fi; echo; run_cmd() { if command -v timeout >/dev/null 2>&1; then timeout 1 "$@"; else "$@"; fi; }; if command -v tldr >/dev/null 2>&1; then run_cmd tldr --color=always "$1" 2>/dev/null || run_cmd whatis "$1" 2>/dev/null; else run_cmd whatis "$1" 2>/dev/null; fi'\'' _ {1}'
     local edit_bind='ctrl-e:execute(p=$(command -v {1} 2>/dev/null); [ -n "$p" ] && [ -f "$p" ] && ${EDITOR:-nvim} "$p" < /dev/tty > /dev/tty 2>&1)'
 
     local -a fzf_args=(
         --border-label "$BORDER_LABEL"
         --height=~60%
         --layout=reverse
-        --tiebreak=begin,length
+        "--tiebreak=begin,length"
         --highlight-line
         --history="$history_file"
         --preview="$preview_cmd"
