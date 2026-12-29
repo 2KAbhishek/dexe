@@ -80,3 +80,80 @@ load test_helper
     grep -q -- '--preview2=' "$TEST_TMPDIR/fzf_args.txt"
     ! grep -q -- 'ctrl-o:become' "$TEST_TMPDIR/fzf_args.txt"
 }
+
+@test "check_command succeeds for existing command and exits 1 for missing command" {
+    run check_command "bash"
+    [ "$status" -eq 0 ]
+
+    run check_command "definitely_nonexistent_cmd_xyz_123"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not available"* ]]
+}
+
+@test "main handles -h and --help without running fzf" {
+    make_stub_fzf "0.77.0"
+    ensure_interactive_shell() { :; }
+    run main -h
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Usage: dexe"* ]]
+    [ ! -f "$TEST_TMPDIR/fzf_args.txt" ]
+
+    run main --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Usage: dexe"* ]]
+}
+
+@test "main executes selected command with pass-through args" {
+    make_stub_fzf "0.77.0"
+    ensure_interactive_shell() { :; }
+    cat >"$TEST_TMPDIR/bin/fzf" <<EOF
+#!/usr/bin/env bash
+if [[ "\${1:-}" == "--version" ]]; then
+    echo "0.77.0 (stub)"
+    exit 0
+fi
+cat >/dev/null
+echo "printf"
+EOF
+    chmod +x "$TEST_TMPDIR/bin/fzf"
+
+    run main "hello_passthrough"
+    [ "$status" -eq 0 ]
+    [ "$output" = "hello_passthrough" ]
+}
+
+@test "main exits 1 when selection is empty/cancelled" {
+    make_stub_fzf "0.77.0"
+    ensure_interactive_shell() { :; }
+    cat >"$TEST_TMPDIR/bin/fzf" <<EOF
+#!/usr/bin/env bash
+if [[ "\${1:-}" == "--version" ]]; then
+    echo "0.77.0 (stub)"
+    exit 0
+fi
+cat >/dev/null
+echo ""
+EOF
+    chmod +x "$TEST_TMPDIR/bin/fzf"
+
+    run main
+    [ "$status" -eq 1 ]
+}
+
+@test "main --wait-before-exit executes command and waits for enter" {
+    make_stub_fzf "0.77.0"
+    cat >"$TEST_TMPDIR/bin/fzf" <<EOF
+#!/usr/bin/env bash
+if [[ "\${1:-}" == "--version" ]]; then
+    echo "0.77.0 (stub)"
+    exit 0
+fi
+cat >/dev/null
+echo "echo"
+EOF
+    chmod +x "$TEST_TMPDIR/bin/fzf"
+
+    run bash -c 'source "$1"; ensure_interactive_shell() { :; }; printf "\n" | main --wait-before-exit "done_msg"' _ "$DEXE_SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"done_msg"* ]]
+}
