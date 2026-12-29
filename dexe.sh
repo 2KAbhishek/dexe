@@ -91,7 +91,7 @@ select_executable() {
         --highlight-line
         --history="$history_file"
         --preview="$preview_cmd"
-        --preview-window='right:65%:wrap:border-left'
+        --preview-window='right:65%:wrap:border-rounded'
         --bind="$edit_bind"
     )
 
