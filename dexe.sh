@@ -92,12 +92,19 @@ select_executable() {
         --history="$history_file"
         --preview="$preview_cmd"
         --preview-window='right:65%:wrap:border-left'
-        --preview-label='  Help '
         --bind="$edit_bind"
     )
 
+    if fzf_at_least "0.35.0"; then
+        fzf_args+=(--preview-label='  Help ')
+    fi
+
     if ! fzf_has_user_color; then
-        fzf_args+=(--color='hl:reverse,hl+:bold:reverse,selected-hl:reverse')
+        if fzf_at_least "0.52.0"; then
+            fzf_args+=(--color='hl:reverse,hl+:bold:reverse,selected-hl:reverse')
+        else
+            fzf_args+=(--color='hl:reverse,hl+:bold:reverse')
+        fi
     fi
 
     if fzf_at_least "0.61.0"; then
@@ -111,8 +118,12 @@ select_executable() {
     if fzf_at_least "0.63.0"; then
         fzf_args+=(
             --bind='focus:bg-transform-preview-label:p=$(command -v {1} 2>/dev/null); if [ -n "$p" ]; then printf "  %s " "$p"; else printf "  alias/fn "; fi'
-            --footer-border=inline
         )
+        if fzf_at_least "0.72.0"; then
+            fzf_args+=(--footer-border=inline)
+        else
+            fzf_args+=(--footer-border=line)
+        fi
         if fzf_at_least "0.77.0"; then
             fzf_args+=(--footer=' 󰌑 run · ^v preview2 · ^e edit · ^o become · ^p/^n history ')
         else
