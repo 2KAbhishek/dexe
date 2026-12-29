@@ -95,57 +95,31 @@ select_executable() {
         --bind="$edit_bind"
     )
 
-    if fzf_at_least "0.35.0"; then
-        fzf_args+=(--preview-label='  Help ')
-    fi
-
-    if ! fzf_has_user_color; then
-        if fzf_at_least "0.52.0"; then
-            fzf_args+=(--color='hl:reverse,hl+:bold:reverse,selected-hl:reverse')
-        else
-            fzf_args+=(--color='hl:reverse,hl+:bold:reverse')
-        fi
-    fi
-
-    if fzf_at_least "0.61.0"; then
-        fzf_args+=(--ghost='Launch executable, alias, or function...')
-    fi
-
-    if fzf_at_least "0.71.0"; then
-        fzf_args+=(--popup='center,80%,65%')
-    fi
-
-    if fzf_at_least "0.63.0"; then
-        fzf_args+=(
-            --bind='focus:bg-transform-preview-label:p=$(command -v {1} 2>/dev/null); if [ -n "$p" ]; then printf "  %s " "$p"; else printf "  alias/fn "; fi'
-        )
-        if fzf_at_least "0.72.0"; then
-            fzf_args+=(--footer-border=inline)
-        else
-            fzf_args+=(--footer-border=line)
-        fi
-        if fzf_at_least "0.77.0"; then
-            fzf_args+=(--footer=' 󰌑 run · ^v preview2 · ^e edit · ^o become · ^p/^n history ')
-        else
-            fzf_args+=(--footer=' 󰌑 run · ^e edit · ^o become · ^p/^n history ')
-        fi
-    fi
-
     if fzf_at_least "0.77.0"; then
+        if ! fzf_has_user_color; then
+            fzf_args+=("--color=hl:reverse,hl+:bold:reverse,selected-hl:reverse")
+        fi
         fzf_args+=(
+            --preview-label='  Help '
+            --ghost='Launch executable, alias, or function...'
+            --popup='center,80%,65%'
+            --bind='focus:bg-transform-preview-label:p=$(command -v {1} 2>/dev/null); if [ -n "$p" ]; then printf "  %s " "$p"; else printf "  alias/fn "; fi'
+            --footer-border=inline
+            --footer=' 󰌑 run · ^v preview2 · ^e edit · ^o become · ^p/^n history '
             --preview2="$preview2_cmd"
             --preview2-window='35%:wrap:border-top'
             --preview2-label='  Location & Examples '
             --bind='ctrl-v:toggle-preview2'
         )
-    fi
-
-    if [[ -z "${WAIT_BEFORE_EXIT:-}" ]] && fzf_at_least "0.38.0"; then
-        if [ -n "${PASSTHROUG_ARGS:-}" ]; then
-            fzf_args+=(--bind="ctrl-o:become({1} $PASSTHROUG_ARGS)")
-        else
-            fzf_args+=(--bind='ctrl-o:become({1})')
+        if [[ -z "${WAIT_BEFORE_EXIT:-}" ]]; then
+            if [ -n "${PASSTHROUG_ARGS:-}" ]; then
+                fzf_args+=(--bind="ctrl-o:become({1} $PASSTHROUG_ARGS)")
+            else
+                fzf_args+=(--bind='ctrl-o:become({1})')
+            fi
         fi
+    elif ! fzf_has_user_color; then
+        fzf_args+=("--color=hl:reverse,hl+:bold:reverse")
     fi
 
     echo "$all_items" | fzf "${fzf_args[@]}"
@@ -180,4 +154,6 @@ main() {
     fi
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi
