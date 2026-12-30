@@ -96,9 +96,9 @@ select_executable() {
         if ! fzf_has_user_color; then
             fzf_args+=("--color=hl:reverse,hl+:bold:reverse,selected-hl:reverse")
         fi
-        local footer_line1='󰌑  run · ^e  edit'
+        local footer_line1='󰌑  run      · ^e  edit'
         if [[ -z "${WAIT_BEFORE_EXIT:-}" ]]; then
-            footer_line1='󰌑  run · ^o 󰆍 exec · ^e  edit'
+            footer_line1='󰌑  run      · ^o 󰆍 exec  · ^e  edit'
         fi
         local footer_text="${footer_line1}"$'\n''^p/^n 󰋚 hist · Esc 󰗼 quit'
         fzf_args+=(
