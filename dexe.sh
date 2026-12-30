@@ -98,16 +98,22 @@ select_executable() {
         if ! fzf_has_user_color; then
             fzf_args+=("--color=hl:reverse,hl+:bold:reverse,selected-hl:reverse")
         fi
+        local footer_line1='󰌑  run · ^e  edit'
+        if [[ -z "${WAIT_BEFORE_EXIT:-}" ]]; then
+            footer_line1='󰌑  run · ^o 󰆍 exec · ^e  edit'
+        fi
+        local footer_text="${footer_line1}"$'\n''^v  pane · ^p/^n 󰋚 hist · Esc 󰗼 quit'
         fzf_args+=(
             --highlight-line
+            --list-border=rounded
             --preview-label='  Help '
             --ghost='Launch executable, alias, or function...'
             --popup='center,80%,65%'
             --bind='focus:bg-transform-preview-label:p=$(command -v {1} 2>/dev/null); if [ -n "$p" ]; then printf "  %s " "$p"; else printf "  alias/fn "; fi'
             --footer-border=inline
-            --footer=' 󰌑 run · ^v preview2 · ^e edit · ^o become · ^p/^n history '
+            --footer="$footer_text"
             --preview2="$preview2_cmd"
-            --preview2-window='35%:wrap:border-top'
+            --preview2-window='35%:wrap:border-rounded'
             --preview2-label='  Location & Examples '
             --bind='ctrl-v:toggle-preview2'
         )
