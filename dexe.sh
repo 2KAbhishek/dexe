@@ -43,9 +43,8 @@ Examples:
 
 Keybindings (in interactive mode):
   Enter                Run selected command
-  Ctrl-v               Toggle secondary preview (fzf 0.77+)
   Ctrl-e               Edit executable script in \$EDITOR
-  Ctrl-o               Run command via become (when not using --wait-before-exit)
+  Ctrl-o               Run command directly via exec (when not using --wait-before-exit)
   Ctrl-p / Ctrl-n      Previous / next search history entry
 EOF
 }
@@ -80,7 +79,6 @@ select_executable() {
     mkdir -p "$history_dir" 2>/dev/null || true
 
     local preview_cmd='sh -c '\''run_cmd() { if command -v timeout >/dev/null 2>&1; then timeout 1 "$@"; else "$@"; fi; }; ( run_cmd "$1" --help || run_cmd man -P cat "$1" || command -v "$1" ) 2>/dev/null | head -n 200'\'' _ {1}'
-    local preview2_cmd='sh -c '\''loc=$(command -v "$1" 2>/dev/null); if [ -n "$loc" ]; then printf "\033[1;36mPath:\033[0m %s\n" "$loc"; else printf "\033[1;33mType:\033[0m shell alias or function\n"; fi; echo; run_cmd() { if command -v timeout >/dev/null 2>&1; then timeout 1 "$@"; else "$@"; fi; }; if command -v tldr >/dev/null 2>&1; then run_cmd tldr --color=always "$1" 2>/dev/null || run_cmd whatis "$1" 2>/dev/null; else run_cmd whatis "$1" 2>/dev/null; fi'\'' _ {1}'
     local edit_bind='ctrl-e:execute(p=$(command -v {1} 2>/dev/null); [ -n "$p" ] && [ -f "$p" ] && ${EDITOR:-nvim} "$p" < /dev/tty > /dev/tty 2>&1)'
 
     local -a fzf_args=(
@@ -102,7 +100,7 @@ select_executable() {
         if [[ -z "${WAIT_BEFORE_EXIT:-}" ]]; then
             footer_line1='󰌑  run · ^o 󰆍 exec · ^e  edit'
         fi
-        local footer_text="${footer_line1}"$'\n''^v  pane · ^p/^n 󰋚 hist · Esc 󰗼 quit'
+        local footer_text="${footer_line1}"$'\n''^p/^n 󰋚 hist · Esc 󰗼 quit'
         fzf_args+=(
             --highlight-line
             --list-border=rounded
@@ -112,10 +110,6 @@ select_executable() {
             --bind='focus:bg-transform-preview-label:p=$(command -v {1} 2>/dev/null); if [ -n "$p" ]; then printf "  %s " "$p"; else printf "  alias/fn "; fi'
             --footer-border=inline
             --footer="$footer_text"
-            --preview2="$preview2_cmd"
-            --preview2-window='35%:wrap:border-rounded'
-            --preview2-label='  Location & Examples '
-            --bind='ctrl-v:toggle-preview2'
         )
         if [[ -z "${WAIT_BEFORE_EXIT:-}" ]]; then
             fzf_args+=(--expect=ctrl-o)

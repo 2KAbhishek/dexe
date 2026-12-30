@@ -6,7 +6,7 @@ load test_helper
     run display_help
     [ "$status" -eq 0 ]
     [[ "$output" == *"Usage: dexe"* ]]
-    [[ "$output" == *"Ctrl-v"* ]]
+    [[ "$output" != *"Ctrl-v"* ]]
     [[ "$output" == *"Ctrl-e"* ]]
     [[ "$output" == *"Ctrl-o"* ]]
 }
@@ -51,8 +51,9 @@ load test_helper
     [ "$status" -eq 0 ]
     [ -f "$TEST_TMPDIR/fzf_args.txt" ]
     grep -q -- '--highlight-line' "$TEST_TMPDIR/fzf_args.txt"
-    grep -q -- '--preview2=' "$TEST_TMPDIR/fzf_args.txt"
-    grep -q -- '--bind=ctrl-v:toggle-preview2' "$TEST_TMPDIR/fzf_args.txt"
+    grep -q -- '--list-border=rounded' "$TEST_TMPDIR/fzf_args.txt"
+    ! grep -q -- '--preview2=' "$TEST_TMPDIR/fzf_args.txt"
+    ! grep -q -- 'ctrl-v:toggle-preview2' "$TEST_TMPDIR/fzf_args.txt"
     grep -q -- '--popup=' "$TEST_TMPDIR/fzf_args.txt"
     grep -q -- '--expect=ctrl-o' "$TEST_TMPDIR/fzf_args.txt"
     ! grep -q -- 'ctrl-o:become' "$TEST_TMPDIR/fzf_args.txt"
@@ -78,7 +79,8 @@ load test_helper
     WAIT_BEFORE_EXIT=1
     run select_executable
     [ "$status" -eq 0 ]
-    grep -q -- '--preview2=' "$TEST_TMPDIR/fzf_args.txt"
+    grep -q -- '--popup=' "$TEST_TMPDIR/fzf_args.txt"
+    ! grep -q -- '--preview2=' "$TEST_TMPDIR/fzf_args.txt"
     ! grep -q -- '--expect=ctrl-o' "$TEST_TMPDIR/fzf_args.txt"
 }
 

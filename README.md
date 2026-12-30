@@ -44,7 +44,7 @@ dexe, pronounced `the E X E or dexy` is a nix CLI launcher that helps you run an
 
 ### ⚙️ Requirements
 
-- bash, fzf (`0.77+` recommended to unlock `--preview2` and newer features; older versions gracefully fall back)
+- bash, fzf (`0.77+` recommended to unlock `--popup`, `--footer`, and highlight colors; older versions gracefully fall back)
 
 ### 💻 Installation
 
@@ -84,15 +84,14 @@ Examples:
 
 Keybindings (in interactive mode):
   Enter                Run selected command
-  Ctrl-v               Toggle secondary preview (fzf 0.77+)
   Ctrl-e               Edit executable script in $EDITOR
-  Ctrl-o               Run command via become (when not using --wait-before-exit)
+  Ctrl-o               Run command directly via exec (when not using --wait-before-exit)
   Ctrl-p / Ctrl-n      Previous / next search history entry
 ```
 
 Use the `--wait-before-exit` flag when you want to "hold" the session even after the command completes, useful in situations where the shell exits after command finishes.
 
-Search history is stored at `${XDG_STATE_HOME:-$HOME/.local/state}/dexe/history`. On `fzf 0.77+`, the primary preview shows `--help` / `man` output while the secondary preview shows the resolved path (via `command -v`) and `tldr`/`whatis` summary.
+Search history is stored at `${XDG_STATE_HOME:-$HOME/.local/state}/dexe/history`. On `fzf 0.77+`, the preview shows `--help` / `man` output with the resolved path in the preview border label.
 
 ### Integrations
 
