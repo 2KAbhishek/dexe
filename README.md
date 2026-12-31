@@ -44,7 +44,7 @@ dexe, pronounced `the E X E or dexy` is a nix CLI launcher that helps you run an
 
 ### ⚙️ Requirements
 
-- bash, fzf
+- bash, fzf (`0.77+` recommended to unlock `--popup`, `--footer`, and highlight colors; older versions gracefully fall back)
 
 ### 💻 Installation
 
@@ -74,14 +74,24 @@ dexe: Execute and Launch CLI Tools 🚀✨
 
 Usage: dexe [optional pass-through args]
 
-dexe --wait-before-exit -- Wait for input before exiting
-dexe -h, --help -- Display this help menu
+Options:
+  --wait-before-exit   Wait for input before exiting
+  -h, --help           Display this help menu
 
-dexe README.md -- Run selected command with README.md
-dexe --verbose -- Run selected command with --verbose flag
+Examples:
+  dexe README.md       Run selected command with README.md
+  dexe --verbose       Run selected command with --verbose flag
+
+Keybindings (in interactive mode):
+  Enter                Run selected command
+  Ctrl-e               Edit executable script in $EDITOR
+  Ctrl-o               Run command directly via exec (when not using --wait-before-exit)
+  Ctrl-p / Ctrl-n      Previous / next search history entry
 ```
 
 Use the `--wait-before-exit` flag when you want to "hold" the session even after the command completes, useful in situations where the shell exits after command finishes.
+
+Search history is stored at `${XDG_STATE_HOME:-$HOME/.local/state}/dexe/history`. On `fzf 0.77+`, the preview shows `--help` / `man` output with the resolved path in the preview border label.
 
 ### Integrations
 
